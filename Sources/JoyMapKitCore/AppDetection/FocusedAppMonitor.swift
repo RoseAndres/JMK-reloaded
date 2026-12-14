@@ -47,7 +47,8 @@ public final class FocusedAppMonitor: FocusedAppMonitoring {
         AppIdentifier(
             bundleID: app.bundleIdentifier ?? "unknown",
             displayName: app.localizedName ?? "Unknown",
-            category: GameDetector.category(ofAppAt: app.bundleURL)
+            category: GameDetector.category(ofAppAt: app.bundleURL),
+            bundlePath: app.bundleURL?.standardizedFileURL.path
         )
     }
 

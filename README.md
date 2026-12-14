@@ -129,18 +129,27 @@ Set `appBundleIDs` to `["*"]` to match all applications. When multiple profiles 
 
 While a game is the frontmost app, JoyMapKit pauses all mapping (buttons, sticks and triggers), so the controller works as a normal gamepad there instead of also sending keys and mouse movement. Mapping resumes when you switch to another app, and the menu shows when it's paused.
 
-An app counts as a game if it declares the App Store games category (`public.app-category.games` or a subcategory such as `public.app-category.action-games`) in its `Info.plist`. Not every game declares it, so you can list bundle IDs in `~/.config/joymapkit/config.json`:
+An app counts as a game if either of these is true:
+
+- It's installed in a Steam library: anywhere under a `steamapps/common/` folder, including libraries on other drives. Many Mac ports declare nothing else useful, so this is how Steam games are caught.
+- It declares the App Store games category (`public.app-category.games` or a subcategory such as `public.app-category.action-games`) in its `Info.plist`.
+
+For anything else, set it in `~/.config/joymapkit/config.json`:
 
 ```json
 {
   "game_mode": {
     "enabled": true,
+    "detect_steam_games": true,
+    "game_folders": ["/Users/Shared/Epic Games"],
     "extra_games": ["com.example.SomeGame"],
     "not_games": ["com.apple.Chess"]
   }
 }
 ```
 
+- `detect_steam_games`: set to `false` to stop treating apps in Steam libraries as games.
+- `game_folders`: every app inside these folders is a game, for other launchers. `~` is expanded.
 - `extra_games`: always treated as games.
 - `not_games`: never treated as games, even if they declare the category.
 - `enabled`: set to `false` to turn game mode off.
