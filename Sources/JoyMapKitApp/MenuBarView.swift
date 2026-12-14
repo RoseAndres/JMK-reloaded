@@ -98,6 +98,20 @@ struct MenuBarView: View {
 
             Divider().opacity(0.5)
 
+            // A profile edited on disk couldn't be read; the previous mapping is still active.
+            if let message = viewModel.profileFileError {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text(message)
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                Divider().opacity(0.5)
+            }
+
             // Accessibility warning (dismissible, re-shown if status changes)
             if !viewModel.accessibilityGranted && !viewModel.accessibilityBannerDismissed {
                 accessibilityBanner

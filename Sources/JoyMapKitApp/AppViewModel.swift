@@ -21,12 +21,17 @@ final class AppViewModel: ObservableObject {
     @Published var showInputMonitor: Bool = false
     @Published var liveInputStates: [String: Float] = [:]
     @Published var loadError: String?
+    /// Set when an edit on disk left a profile unreadable; the previous mapping stays active.
+    @Published var profileFileError: String?
 
     private var service: JoyMapService?
     private var controllerManager: ControllerManager?
     private var permissionTimer: Timer?
     private var displayTimer: Timer?
     private var inputBuffer: [String: Float] = [:]
+    private var configWatcher: ConfigDirectoryWatcher?
+    /// The profile picked from the menu, kept across automatic reloads.
+    private var manualProfileOverride: String?
 
     struct ControllerInfo: Identifiable {
         let id: UUID
@@ -58,10 +63,12 @@ final class AppViewModel: ObservableObject {
         if isEnabled {
             startService()
         }
+        startWatchingConfig()
     }
 
     func toggle() {
         isEnabled.toggle()
+        manualProfileOverride = nil
         if isEnabled {
             startService()
         } else {
@@ -92,6 +99,8 @@ final class AppViewModel: ObservableObject {
     /// with a fresh one so profile and config edits take effect without relaunching the app.
     /// A manually selected profile is cleared; the new service auto-switches as on launch.
     func restartService() {
+        manualProfileOverride = nil
+        profileFileError = nil
         loadProfiles()
         guard isEnabled else { return }
         stopService()
@@ -136,6 +145,7 @@ final class AppViewModel: ObservableObject {
             service = svc
             activeProfileName = name
             isEnabled = true
+            manualProfileOverride = name
         } catch {
             logger.error("Failed to switch profile: \(error.localizedDescription)")
             activeProfileName = oldProfileName
@@ -148,6 +158,43 @@ final class AppViewModel: ObservableObject {
     }
 
     // MARK: - Private
+
+    /// Reloads automatically when a profile or config file changes on disk.
+    private func startWatchingConfig() {
+        let watcher = ConfigDirectoryWatcher(directory: ConfigManager.defaultConfigDirectory) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.reloadAfterConfigChange()
+            }
+        }
+        if watcher.start() {
+            configWatcher = watcher
+        }
+    }
+
+    private func reloadAfterConfigChange() {
+        let store = ProfileStore(configDirectory: ConfigManager.defaultConfigDirectory)
+        let unreadable = store.unreadableProfiles()
+        guard unreadable.isEmpty else {
+            // Keep the current mapping until the file is fixed; a half-finished edit shouldn't
+            // drop every binding.
+            let names = unreadable.keys.sorted().joined(separator: ", ")
+            profileFileError = "Couldn't read \(names); keeping the previous mapping."
+            for (file, error) in unreadable {
+                logger.error("Not reloading: \(file) is unreadable: \(error)")
+            }
+            return
+        }
+        profileFileError = nil
+        logger.info("Config changed on disk; reloading profiles")
+
+        let manual = manualProfileOverride
+        loadProfiles()
+        if let manual, isEnabled, profiles.contains(where: { $0.name == manual }) {
+            selectProfile(manual)
+        } else {
+            restartService()
+        }
+    }
 
     private func installDefaultProfilesIfNeeded() {
         let configDir = ConfigManager.defaultConfigDirectory

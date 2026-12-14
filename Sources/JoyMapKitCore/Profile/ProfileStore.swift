@@ -41,6 +41,24 @@ public final class ProfileStore {
         }
     }
 
+    /// Profile files that exist but can't be decoded, keyed by file name, with the error.
+    public func unreadableProfiles() -> [String: String] {
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: profilesDirectory,
+            includingPropertiesForKeys: nil
+        ) else { return [:] }
+
+        var failures: [String: String] = [:]
+        for url in files where url.pathExtension == "json" {
+            do {
+                _ = try load(from: url)
+            } catch {
+                failures[url.lastPathComponent] = String(describing: error)
+            }
+        }
+        return failures
+    }
+
     public func load(name: String) throws -> Profile {
         guard let url = sanitizedProfileURL(for: name) else {
             throw ProfileStoreError.invalidProfileName(name)
