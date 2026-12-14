@@ -18,6 +18,7 @@ public final class JoyMapService {
     private var autoSwitchEnabled = true
     /// The profile mapping uses when no game is focused.
     private var currentProfile: Profile?
+    private var gamePause = GamePauseState()
 
     public init(configDirectory: URL? = nil) throws {
         let configDir = configDirectory ?? ConfigManager.defaultConfigDirectory
@@ -134,22 +135,27 @@ public final class JoyMapService {
     /// mapping was resumed, so the caller can re-resolve the profile for the new app.
     @discardableResult
     private func updateGamePause(for app: AppIdentifier) -> Bool {
-        if config.gameMode.isGame(app) {
-            guard status.pausedForGame != app else { return false }
-            status.pausedForGame = app
+        switch gamePause.update(for: app, config: config.gameMode) {
+        case .paused(let game):
+            status.pausedForGame = game
             mappingEngine.setProfile(nil)
             // An empty profile clears every stick and trigger, so no analog input is consumed.
             analogHandler.configure(profile: Profile(name: "paused-for-game"), globalConfig: config)
-            logger.info("Paused mapping: \(app) is a game")
+            logger.info("Paused mapping: \(game) is a game")
+            return false
+        case .resumed:
+            status.pausedForGame = nil
+            logger.info("Resumed mapping: \(app) is in front")
+            if let currentProfile {
+                activateProfile(currentProfile)
+            }
+            return true
+        case .unchanged:
+            if status.pausedForGame != nil, app.isBackgroundApp == true {
+                logger.debug("Still paused: \(app) is a background app")
+            }
             return false
         }
-        guard status.pausedForGame != nil else { return false }
-        status.pausedForGame = nil
-        logger.info("Resumed mapping after leaving a game")
-        if let currentProfile {
-            activateProfile(currentProfile)
-        }
-        return true
     }
 
     private func switchToProfile(named name: String, source: String) {
