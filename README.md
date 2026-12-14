@@ -196,6 +196,14 @@ Triggers can use the same action in their `triggers` configuration. A configured
 
 `onPress` (default), `onRelease`, `whileHeld` (with `repeatIntervalMs`), `toggle`
 
+`whileHeld` repeats the action every `repeatIntervalMs` while the input is held. Add `repeatDelayMs` to wait before the first repeat, like keyboard auto-repeat, so a short tap fires only once:
+
+```json
+"holdBehavior": { "type": "whileHeld", "repeatIntervalMs": 50, "repeatDelayMs": 300 }
+```
+
+Without `repeatDelayMs`, the first repeat comes one interval after the press.
+
 ### Press Thresholds
 
 Button bindings count an input as pressed once its value passes 0.1. Analog buttons such as triggers can use a different point, set per element in the profile:
