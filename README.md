@@ -125,6 +125,28 @@ JoyMapKit reloads automatically when a profile or config file changes on disk, s
 
 Set `appBundleIDs` to `["*"]` to match all applications. When multiple profiles match, the most specific one wins.
 
+### Game Mode
+
+While a game is the frontmost app, JoyMapKit pauses all mapping (buttons, sticks and triggers), so the controller works as a normal gamepad there instead of also sending keys and mouse movement. Mapping resumes when you switch to another app, and the menu shows when it's paused.
+
+An app counts as a game if it declares the App Store games category (`public.app-category.games` or a subcategory such as `public.app-category.action-games`) in its `Info.plist`. Not every game declares it, so you can list bundle IDs in `~/.config/joymapkit/config.json`:
+
+```json
+{
+  "game_mode": {
+    "enabled": true,
+    "extra_games": ["com.example.SomeGame"],
+    "not_games": ["com.apple.Chess"]
+  }
+}
+```
+
+- `extra_games`: always treated as games.
+- `not_games`: never treated as games, even if they declare the category.
+- `enabled`: set to `false` to turn game mode off.
+
+All fields are optional, and other sections of `config.json` can be left out. To find an app's bundle ID, run `osascript -e 'id of app "App Name"'`.
+
 ### Action Types
 
 | Type | Fields | Description |

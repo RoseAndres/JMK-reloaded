@@ -15,6 +15,8 @@ final class AppViewModel: ObservableObject {
     @Published var activeProfileName: String? = nil
     @Published var profiles: [ProfileInfo] = []
     @Published var focusedApp: String = "None"
+    /// The focused game mapping is paused for, if any.
+    @Published var pausedForGame: String?
     @Published var accessibilityGranted: Bool = false
     @Published var accessibilityBannerDismissed: Bool = false
     @Published var inputEvents: [InputEvent] = []
@@ -93,6 +95,7 @@ final class AppViewModel: ObservableObject {
         service?.stop()
         service = nil
         activeProfileName = nil
+        pausedForGame = nil
     }
 
     /// Reloads profiles from disk and, if mapping is enabled, replaces the running service
@@ -130,6 +133,7 @@ final class AppViewModel: ObservableObject {
                 }
                 self.activeProfileName = self.service?.status.activeProfileName
                 self.focusedApp = self.service?.status.focusedApp?.displayName ?? "None"
+                self.pausedForGame = self.service?.status.pausedForGame?.displayName
             }
         }
     }

@@ -7,6 +7,8 @@ public struct ServiceStatus: Equatable {
     public var activeProfileName: String?
     public var focusedApp: AppIdentifier?
     public var accessibilityGranted: Bool
+    /// The focused game mapping is paused for, if any.
+    public var pausedForGame: AppIdentifier?
 
     public init() {
         self.isRunning = false

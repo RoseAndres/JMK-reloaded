@@ -23,10 +23,7 @@ public final class FocusedAppMonitor: FocusedAppMonitoring {
     public func startMonitoring() {
         // Set initial state
         if let frontmost = NSWorkspace.shared.frontmostApplication {
-            currentApp = AppIdentifier(
-                bundleID: frontmost.bundleIdentifier ?? "unknown",
-                displayName: frontmost.localizedName ?? "Unknown"
-            )
+            currentApp = Self.identifier(for: frontmost)
         }
 
         observer = NSWorkspace.shared.notificationCenter.addObserver(
@@ -37,16 +34,21 @@ public final class FocusedAppMonitor: FocusedAppMonitoring {
             guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else {
                 return
             }
-            let identifier = AppIdentifier(
-                bundleID: app.bundleIdentifier ?? "unknown",
-                displayName: app.localizedName ?? "Unknown"
-            )
+            let identifier = Self.identifier(for: app)
             self?.currentApp = identifier
             self?.logger.debug("App switched to: \(identifier)")
             self?.onAppChanged?(identifier)
         }
 
         logger.info("App focus monitoring started (current: \(currentApp?.description ?? "none"))")
+    }
+
+    static func identifier(for app: NSRunningApplication) -> AppIdentifier {
+        AppIdentifier(
+            bundleID: app.bundleIdentifier ?? "unknown",
+            displayName: app.localizedName ?? "Unknown",
+            category: GameDetector.category(ofAppAt: app.bundleURL)
+        )
     }
 
     public func stopMonitoring() {

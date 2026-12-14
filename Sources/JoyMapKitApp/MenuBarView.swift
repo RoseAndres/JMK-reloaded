@@ -47,6 +47,21 @@ struct MenuBarView: View {
 
             Divider().opacity(0.5)
 
+            // Game mode: mapping is paused while a game is focused.
+            if viewModel.isEnabled, let game = viewModel.pausedForGame {
+                HStack(spacing: 10) {
+                    Image(systemName: "pause.circle.fill")
+                        .foregroundStyle(.secondary)
+                    Text("Paused while \(game) is in front")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                Divider().opacity(0.5)
+            }
+
             // Controllers section
             VStack(alignment: .leading, spacing: 8) {
                 sectionHeader("Controllers", icon: "gamecontroller")
