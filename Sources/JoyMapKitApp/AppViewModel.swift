@@ -172,8 +172,14 @@ final class AppViewModel: ObservableObject {
     }
 
     private func reloadAfterConfigChange() {
-        let store = ProfileStore(configDirectory: ConfigManager.defaultConfigDirectory)
-        let unreadable = store.unreadableProfiles()
+        let configDir = ConfigManager.defaultConfigDirectory
+        let store = ProfileStore(configDirectory: configDir)
+        var unreadable = store.unreadableProfiles()
+        do {
+            _ = try ConfigManager(configDirectory: configDir).load()
+        } catch {
+            unreadable["config.json"] = String(describing: error)
+        }
         guard unreadable.isEmpty else {
             // Keep the current mapping until the file is fixed; a half-finished edit shouldn't
             // drop every binding.
