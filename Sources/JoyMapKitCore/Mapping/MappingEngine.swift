@@ -303,22 +303,34 @@ public final class MappingEngine {
         case .toggle:
             break // Already handled above
 
-        case .whileHeld(let repeatIntervalMs):
+        case .whileHeld(let repeatIntervalMs, let repeatDelayMs):
             dispatch(binding.action, pressed: true)
             heldBindings[elementName] = HeldBinding(action: binding.action, holdBehavior: holdBehavior)
-            startWhileHeldTimer(for: elementName, action: binding.action, intervalMs: repeatIntervalMs)
+            startWhileHeldTimer(for: elementName, action: binding.action,
+                                intervalMs: repeatIntervalMs, delayMs: repeatDelayMs)
         }
     }
 
     // MARK: - Private — whileHeld Auto-Repeat
 
-    private func startWhileHeldTimer(for elementName: String, action: ActionConfig, intervalMs: Int) {
+    private func startWhileHeldTimer(for elementName: String, action: ActionConfig, intervalMs: Int, delayMs: Int?) {
         invalidateWhileHeldTimer(for: elementName)
         let interval = Double(max(intervalMs, 10)) / 1000.0
-        whileHeldTimers[elementName] = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+        let repeatTap: () -> Void = { [weak self] in
             // Tap: release then press to simulate repeated key taps
             self?.dispatch(action, pressed: false)
             self?.dispatch(action, pressed: true)
+        }
+        guard let delayMs else {
+            whileHeldTimers[elementName] = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in repeatTap() }
+            return
+        }
+        // Wait out the delay, then repeat every interval. Releasing invalidates whichever timer
+        // is stored, so the delay timer never fires after release.
+        let delay = Double(max(delayMs, 0)) / 1000.0
+        whileHeldTimers[elementName] = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            repeatTap()
+            self?.whileHeldTimers[elementName] = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in repeatTap() }
         }
     }
 

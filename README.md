@@ -172,6 +172,14 @@ Triggers can use the same action in their `triggers` configuration. A configured
 
 `onPress` (default), `onRelease`, `whileHeld` (with `repeatIntervalMs`), `toggle`
 
+`whileHeld` repeats the action every `repeatIntervalMs` while the input is held. Add `repeatDelayMs` to wait before the first repeat, like keyboard auto-repeat, so a short tap fires only once:
+
+```json
+"holdBehavior": { "type": "whileHeld", "repeatIntervalMs": 50, "repeatDelayMs": 300 }
+```
+
+Without `repeatDelayMs`, the first repeat comes one interval after the press.
+
 ## License
 
 MIT. See [LICENSE](LICENSE) for details.

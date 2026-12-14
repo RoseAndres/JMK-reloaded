@@ -56,13 +56,15 @@ public enum InputSpec: Codable, Hashable {
 public enum HoldBehavior: Codable, Equatable {
     case onPress
     case onRelease
-    case whileHeld(repeatIntervalMs: Int)
+    /// Repeats the action every `repeatIntervalMs` while held. With `repeatDelayMs`, the first
+    /// repeat waits that long instead, like keyboard auto-repeat, so a short tap fires once.
+    case whileHeld(repeatIntervalMs: Int, repeatDelayMs: Int? = nil)
     case toggle
 
     // MARK: - Codable
 
     private enum CodingKeys: String, CodingKey {
-        case type, repeatIntervalMs
+        case type, repeatIntervalMs, repeatDelayMs
     }
 
     private enum HoldType: String, Codable {
@@ -78,7 +80,8 @@ public enum HoldBehavior: Codable, Equatable {
         case .onRelease: self = .onRelease
         case .whileHeld:
             let interval = try container.decode(Int.self, forKey: .repeatIntervalMs)
-            self = .whileHeld(repeatIntervalMs: interval)
+            let delay = try container.decodeIfPresent(Int.self, forKey: .repeatDelayMs)
+            self = .whileHeld(repeatIntervalMs: interval, repeatDelayMs: delay)
         case .toggle:    self = .toggle
         }
     }
@@ -91,9 +94,10 @@ public enum HoldBehavior: Codable, Equatable {
             try container.encode(HoldType.onPress, forKey: .type)
         case .onRelease:
             try container.encode(HoldType.onRelease, forKey: .type)
-        case .whileHeld(let interval):
+        case .whileHeld(let interval, let delay):
             try container.encode(HoldType.whileHeld, forKey: .type)
             try container.encode(interval, forKey: .repeatIntervalMs)
+            try container.encodeIfPresent(delay, forKey: .repeatDelayMs)
         case .toggle:
             try container.encode(HoldType.toggle, forKey: .type)
         }

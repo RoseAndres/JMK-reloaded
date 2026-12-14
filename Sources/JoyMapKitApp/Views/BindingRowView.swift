@@ -275,7 +275,7 @@ struct BindingRowView: View {
                 .frame(width: 150)
             }
 
-            if case .whileHeld(let ms) = binding.holdBehavior {
+            if case .whileHeld = binding.holdBehavior {
                 HStack {
                     Text("Repeat:")
                         .frame(width: 70, alignment: .trailing)
@@ -407,10 +407,15 @@ struct BindingRowView: View {
     private var whileHeldMsBinding: Binding<Int> {
         Binding(
             get: {
-                if case .whileHeld(let ms) = binding.holdBehavior { return ms }
+                if case .whileHeld(let ms, _) = binding.holdBehavior { return ms }
                 return 100
             },
-            set: { binding.holdBehavior = .whileHeld(repeatIntervalMs: max($0, 10)) }
+            set: { newValue in
+                // Keep a repeatDelayMs set in the profile JSON; the editor only changes the interval.
+                var delay: Int?
+                if case .whileHeld(_, let existing) = binding.holdBehavior { delay = existing }
+                binding.holdBehavior = .whileHeld(repeatIntervalMs: max(newValue, 10), repeatDelayMs: delay)
+            }
         )
     }
 
@@ -445,7 +450,9 @@ struct BindingRowView: View {
         switch hold {
         case .onPress: return "on press"
         case .onRelease: return "on release"
-        case .whileHeld(let ms): return "repeat \(ms)ms"
+        case .whileHeld(let ms, let delay):
+            if let delay { return "repeat \(ms)ms after \(delay)ms" }
+            return "repeat \(ms)ms"
         case .toggle: return "toggle"
         }
     }
