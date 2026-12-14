@@ -90,9 +90,51 @@ public enum GameDetector {
         return target.hasPrefix(base.hasSuffix("/") ? base : base + "/")
     }
 
+    /// The outermost `.app` bundle containing `executable`, such as `…/Game.app` for
+    /// `…/Game.app/Contents/Resources/Game`.
+    public static func appBundleURL(containing executable: URL) -> URL? {
+        var url = URL(fileURLWithPath: "/")
+        for component in executable.standardizedFileURL.pathComponents.dropFirst() {
+            url.appendPathComponent(component)
+            if component.lowercased().hasSuffix(".app") { return url }
+        }
+        return nil
+    }
+
     /// The `LSApplicationCategoryType` of the app bundle at `url`, if it declares one.
     public static func category(ofAppAt url: URL?) -> String? {
         guard let url, let bundle = Bundle(url: url) else { return nil }
         return bundle.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
+    }
+}
+
+/// Tracks whether mapping is paused for a focused game.
+public struct GamePauseState: Equatable {
+    public enum Change: Equatable {
+        case paused(AppIdentifier)
+        case resumed
+        case unchanged
+    }
+
+    public private(set) var pausedFor: AppIdentifier?
+
+    public init(pausedFor: AppIdentifier? = nil) {
+        self.pausedFor = pausedFor
+    }
+
+    /// Updates the state for a newly focused app.
+    ///
+    /// A game pauses mapping. A regular app resumes it. A background app (a menu bar app, helper
+    /// or overlay, such as a window manager or a launcher's helper) leaves the state as it is, since
+    /// those often take focus for a moment while a game is in front.
+    public mutating func update(for app: AppIdentifier, config: GameModeConfig) -> Change {
+        if config.isGame(app) {
+            guard pausedFor != app else { return .unchanged }
+            pausedFor = app
+            return .paused(app)
+        }
+        guard pausedFor != nil, app.isBackgroundApp != true else { return .unchanged }
+        pausedFor = nil
+        return .resumed
     }
 }

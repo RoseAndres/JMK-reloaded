@@ -44,11 +44,16 @@ public final class FocusedAppMonitor: FocusedAppMonitoring {
     }
 
     static func identifier(for app: NSRunningApplication) -> AppIdentifier {
-        AppIdentifier(
-            bundleID: app.bundleIdentifier ?? "unknown",
+        // Some games, like Steam ports that keep their executable outside Contents/MacOS, have no
+        // bundleURL or bundleIdentifier; find the enclosing .app from the executable instead.
+        let bundleURL = app.bundleURL ?? app.executableURL.flatMap(GameDetector.appBundleURL(containing:))
+        let bundle = bundleURL.flatMap(Bundle.init(url:))
+        return AppIdentifier(
+            bundleID: app.bundleIdentifier ?? bundle?.bundleIdentifier ?? "unknown",
             displayName: app.localizedName ?? "Unknown",
-            category: GameDetector.category(ofAppAt: app.bundleURL),
-            bundlePath: app.bundleURL?.standardizedFileURL.path
+            category: GameDetector.category(ofAppAt: bundleURL),
+            bundlePath: (bundleURL ?? app.executableURL)?.standardizedFileURL.path,
+            isBackgroundApp: app.activationPolicy != .regular
         )
     }
 

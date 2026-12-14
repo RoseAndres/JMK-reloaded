@@ -90,6 +90,58 @@ final class GameModeTests: XCTestCase {
                        "the root folder is ignored")
     }
 
+    // MARK: - Bundle from executable
+
+    func testFindsTheAppBundleFromAnExecutableOutsideContentsMacOS() {
+        // Carrion's executable is in Contents/Resources, so macOS reports no bundle for it.
+        let exe = URL(fileURLWithPath: "/Users/me/Library/Application Support/Steam/steamapps/common/Carrion/Carrion.app/Contents/Resources/Carrion")
+        XCTAssertEqual(GameDetector.appBundleURL(containing: exe)?.path,
+                       "/Users/me/Library/Application Support/Steam/steamapps/common/Carrion/Carrion.app")
+        XCTAssertNil(GameDetector.appBundleURL(containing: URL(fileURLWithPath: "/usr/local/bin/tool")))
+    }
+
+    // MARK: - Pause state
+
+    private let carrion = AppIdentifier(
+        bundleID: "Carrion", displayName: "Carrion",
+        bundlePath: "/Users/me/Library/Application Support/Steam/steamapps/common/Carrion/Carrion.app",
+        isBackgroundApp: false)
+    private let omniWM = AppIdentifier(bundleID: "com.barut.OmniWM", displayName: "OmniWM",
+                                       bundlePath: "/Applications/OmniWM.app", isBackgroundApp: true)
+    private let steamHelper = AppIdentifier(
+        bundleID: "com.valvesoftware.steam.helper", displayName: "Steam Helper",
+        bundlePath: "/Users/me/Library/Application Support/Steam/Steam.AppBundle/Steam/Contents/Frameworks/Steam Helper.app",
+        isBackgroundApp: true)
+    private let claude = AppIdentifier(bundleID: "com.anthropic.claudefordesktop", displayName: "Claude",
+                                       bundlePath: "/Applications/Claude.app", isBackgroundApp: false)
+
+    func testBackgroundAppsDontEndTheGamePause() {
+        var state = GamePauseState()
+        let config = GameModeConfig()
+        XCTAssertEqual(state.update(for: carrion, config: config), .paused(carrion))
+        // Focus blips recorded while playing Carrion.
+        XCTAssertEqual(state.update(for: omniWM, config: config), .unchanged)
+        XCTAssertEqual(state.update(for: steamHelper, config: config), .unchanged)
+        XCTAssertEqual(state.update(for: carrion, config: config), .unchanged, "back in the game")
+        XCTAssertEqual(state.pausedFor, carrion)
+        XCTAssertEqual(state.update(for: claude, config: config), .resumed, "a regular app ends the pause")
+        XCTAssertNil(state.pausedFor)
+    }
+
+    func testBackgroundAppsDontPauseOrResumeOnTheirOwn() {
+        var state = GamePauseState()
+        XCTAssertEqual(state.update(for: omniWM, config: GameModeConfig()), .unchanged)
+        XCTAssertNil(state.pausedFor)
+    }
+
+    func testSwitchingBetweenGamesStaysPaused() {
+        var state = GamePauseState()
+        let chess = AppIdentifier(bundleID: "com.apple.Chess", displayName: "Chess",
+                                  category: "public.app-category.board-games", isBackgroundApp: false)
+        _ = state.update(for: carrion, config: GameModeConfig())
+        XCTAssertEqual(state.update(for: chess, config: GameModeConfig()), .paused(chess))
+    }
+
     // MARK: - Config files
 
     private func decodeConfig(_ json: String) throws -> GlobalConfig {
