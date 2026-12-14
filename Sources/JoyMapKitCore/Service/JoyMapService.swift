@@ -16,6 +16,8 @@ public final class JoyMapService {
 
     private var config: GlobalConfig
     private var autoSwitchEnabled = true
+    /// The profile mapping uses when no game is focused.
+    private var currentProfile: Profile?
 
     public init(configDirectory: URL? = nil) throws {
         let configDir = configDirectory ?? ConfigManager.defaultConfigDirectory
@@ -89,12 +91,13 @@ public final class JoyMapService {
             self?.mappingEngine.handleInput(elementName: elementName, value: value, from: handle)
         }
 
-        // Wire app focus changes for auto-switching
-        if autoSwitch {
-            focusedAppMonitor.onAppChanged = { [weak self] app in
-                self?.onAppChanged(app)
-            }
-            focusedAppMonitor.startMonitoring()
+        // Wire app focus changes for auto-switching and game mode
+        focusedAppMonitor.onAppChanged = { [weak self] app in
+            self?.onAppChanged(app)
+        }
+        focusedAppMonitor.startMonitoring()
+        if let app = focusedAppMonitor.currentApp {
+            updateGamePause(for: app)
         }
 
         // Start controller monitoring
@@ -117,9 +120,36 @@ public final class JoyMapService {
     // MARK: - Profile Activation
 
     private func activateProfile(_ profile: Profile) {
+        currentProfile = profile
+        status.activeProfileName = profile.name
+        // While a game is focused the profile is only remembered; it applies when the game loses focus.
+        guard status.pausedForGame == nil else { return }
         mappingEngine.setProfile(profile)
         analogHandler.configure(profile: profile, globalConfig: config)
-        status.activeProfileName = profile.name
+    }
+
+    // MARK: - Game Mode
+
+    /// Pauses all mapping while a game is focused and resumes it afterwards. Returns true if
+    /// mapping was resumed, so the caller can re-resolve the profile for the new app.
+    @discardableResult
+    private func updateGamePause(for app: AppIdentifier) -> Bool {
+        if config.gameMode.isGame(app) {
+            guard status.pausedForGame != app else { return false }
+            status.pausedForGame = app
+            mappingEngine.setProfile(nil)
+            // An empty profile clears every stick and trigger, so no analog input is consumed.
+            analogHandler.configure(profile: Profile(name: "paused-for-game"), globalConfig: config)
+            logger.info("Paused mapping: \(app) is a game")
+            return false
+        }
+        guard status.pausedForGame != nil else { return false }
+        status.pausedForGame = nil
+        logger.info("Resumed mapping after leaving a game")
+        if let currentProfile {
+            activateProfile(currentProfile)
+        }
+        return true
     }
 
     private func switchToProfile(named name: String, source: String) {
@@ -173,6 +203,7 @@ public final class JoyMapService {
 
     private func onAppChanged(_ app: AppIdentifier) {
         status.focusedApp = app
+        updateGamePause(for: app)
         guard autoSwitchEnabled else { return }
 
         guard let controller = controllerManager.connectedControllers.first else { return }
