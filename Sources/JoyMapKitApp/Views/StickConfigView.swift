@@ -24,6 +24,7 @@ struct StickConfigView: View {
 
                 if config.mode == .scroll {
                     scrollSpeedSlider
+                    reverseScrollToggle
                 }
             }
             .padding(.top, 4)
@@ -93,5 +94,15 @@ struct StickConfigView: View {
                     .frame(width: 40, alignment: .trailing)
             }
         }
+    }
+
+    private var reverseScrollToggle: some View {
+        Toggle(
+            "Reverse Scroll Direction",
+            isOn: Binding(
+                get: { config.reverseScroll ?? false },
+                set: { config.reverseScroll = $0 ? true : nil }
+            )
+        )
     }
 }

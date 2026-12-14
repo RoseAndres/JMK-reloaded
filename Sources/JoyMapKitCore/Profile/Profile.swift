@@ -81,6 +81,8 @@ public struct StickConfig: Codable, Equatable {
     public var responseCurve: ResponseCurveConfig
     public var sensitivity: Double
     public var scrollSpeed: Double?
+    /// In `scroll` mode, scrolls the opposite way on both axes. Defaults to false.
+    public var reverseScroll: Bool?
 
     public enum StickMode: String, Codable, Equatable {
         case mouse, scroll, wasd, arrows, disabled
@@ -92,7 +94,8 @@ public struct StickConfig: Codable, Equatable {
         outerDeadzone: Double = 0.95,
         responseCurve: ResponseCurveConfig = ResponseCurveConfig(),
         sensitivity: Double = 1.0,
-        scrollSpeed: Double? = nil
+        scrollSpeed: Double? = nil,
+        reverseScroll: Bool? = nil
     ) {
         self.mode = mode
         self.deadzone = deadzone
@@ -100,6 +103,7 @@ public struct StickConfig: Codable, Equatable {
         self.responseCurve = responseCurve
         self.sensitivity = sensitivity
         self.scrollSpeed = scrollSpeed
+        self.reverseScroll = reverseScroll
     }
 }
 
