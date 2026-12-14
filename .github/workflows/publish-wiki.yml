@@ -1,0 +1,27 @@
+name: Publish Wiki
+
+# docs/wiki/ is the source of the GitHub wiki. Publish it whenever it changes on main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/wiki/**"
+      - "Scripts/publish-wiki.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish docs/wiki to the wiki
+        env:
+          WIKI_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git
+        run: Scripts/publish-wiki.sh "${{ github.repository }}"

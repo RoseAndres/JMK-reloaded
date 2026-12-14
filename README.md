@@ -6,7 +6,7 @@ JMK-reloaded is a fork of **[JoyMapKit](https://github.com/manaporkun/JoyMapKit)
 
 Requires macOS 13 or later.
 
-📖 **Full documentation is in the [wiki](docs/wiki/Home.md)**, which lives in this repository under `docs/wiki/`.
+📖 **Full documentation is in the [wiki](https://github.com/RoseAndres/JMK-reloaded/wiki).** Its source is in this repository under [`docs/wiki/`](docs/wiki/Home.md).
 
 ## What's new in this fork
 

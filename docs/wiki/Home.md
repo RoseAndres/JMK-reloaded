@@ -2,7 +2,7 @@
 
 JMK-reloaded is a macOS menu bar app that turns a gamepad into a keyboard and mouse. It's a fork of [JoyMapKit](https://github.com/manaporkun/JoyMapKit) by [Orkun Manap](https://github.com/manaporkun). The app is still called JoyMapKit and uses the same settings folder, so profiles made for JoyMapKit work here unchanged.
 
-These pages live in the repository, under `docs/wiki/`, so they're versioned with the code they describe.
+These pages are kept in the repository, under [`docs/wiki/`](https://github.com/RoseAndres/JMK-reloaded/tree/main/docs/wiki), so they're versioned with the code they describe, and published to the [GitHub wiki](https://github.com/RoseAndres/JMK-reloaded/wiki) automatically. To change a page, edit it in `docs/wiki/`; edits made on the wiki itself are overwritten.
 
 ## Getting started
 
