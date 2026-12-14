@@ -90,7 +90,7 @@ See [docs/use-case-scenarios.md](docs/use-case-scenarios.md) for detailed walkth
 
 Profiles are JSON files stored in `~/.config/joymapkit/profiles/`. You can edit them in the built-in profile editor or by hand. Example profiles are included in the `Examples/profiles/` directory.
 
-JoyMapKit reloads automatically when a profile or config file changes on disk, so edits made by hand, by a script, or by copying files in take effect within about half a second. If a changed profile can't be read, for example while you're midway through an edit, the previous mapping stays active and the menu shows which file has the problem. A profile you picked from the menu stays selected across reloads. The **Reload** button still reloads on demand.
+JoyMapKit reloads automatically when a profile or config file changes on disk, so edits made by hand, by a script, or by copying files in take effect within about half a second. If a changed profile or `config.json` can't be read, for example while you're midway through an edit, the previous mapping stays active and the menu shows which file has the problem. A profile you picked from the menu stays selected across reloads. The **Reload** button still reloads on demand.
 
 ### Profile Structure
 
