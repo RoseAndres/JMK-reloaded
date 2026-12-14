@@ -35,6 +35,7 @@ Configure each stick under `sticks`, keyed by `Left Thumbstick` or `Right Thumbs
 - `deadzone`: how far the stick must move before anything happens, from 0 to 1. Raise it if the cursor drifts when you let go.
 - `outerDeadzone`: the point that counts as fully pushed.
 - `sensitivity`: multiplies cursor speed in `mouse` mode. Full speed is `max_speed` in [`config.json`](Global-Settings.md) times `global_sensitivity` times this.
+- `reverseScroll`: set to `true` to scroll the other way in `scroll` mode. By default, pushing the stick up moves the content up, like natural scrolling on a trackpad. The macOS natural scrolling setting doesn't affect this, and changing it would also flip your trackpad and mouse. The profile editor has a **Reverse Scroll Direction** toggle for it.
 - `responseCurve`: how stick position maps to speed. `linear`, `quadratic` and `cubic` give progressively finer control near the center; `sCurve` is gentle at both ends; `custom` uses your own points, for example `{ "type": "custom", "customPoints": [[0, 0], [0.5, 0.2], [1, 1]] }`. The profile editor draws the curve.
 
 The cursor stays within your displays, including across multiple monitors, and starts from wherever the real cursor is, so the stick and a trackpad can be used together.
