@@ -49,6 +49,14 @@ public final class AnalogHandler {
     private static let arrowKeys: (up: UInt16, down: UInt16, left: UInt16, right: UInt16) = (126, 125, 123, 124)
     private static let directionThreshold = 0.5
 
+    /// The scroll amounts for a processed stick position. By default, pushing the stick up moves
+    /// the content up (scroll wheel down), like natural scrolling on a trackpad; `reversed` flips
+    /// both axes.
+    static func scrollDelta(x: Double, y: Double, speed: Double, reversed: Bool) -> (dx: Double, dy: Double) {
+        let sign: Double = reversed ? -1 : 1
+        return (dx: sign * x * speed, dy: sign * -y * speed)
+    }
+
     // MARK: - Init
 
     public init(
@@ -211,9 +219,11 @@ public final class AnalogHandler {
 
             case .scroll:
                 guard abs(processed.x) > 0.001 || abs(processed.y) > 0.001 else { continue }
-                let speed = stickState.config.scrollSpeed ?? 5.0
-                let dx = processed.x * speed
-                let dy = -processed.y * speed  // Invert Y for natural scroll direction
+                let (dx, dy) = Self.scrollDelta(
+                    x: processed.x, y: processed.y,
+                    speed: stickState.config.scrollSpeed ?? 5.0,
+                    reversed: stickState.config.reverseScroll ?? false
+                )
                 do { try mouseSimulator.scroll(dx: dx, dy: dy) }
                 catch { logger.error("Scroll failed: \(error)") }
 
