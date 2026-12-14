@@ -1,252 +1,85 @@
-# JoyMapKit
+# JMK-reloaded
 
-A macOS menu bar app that maps gamepad inputs to keyboard, mouse, and macros. Connect any MFi, Xbox, DualSense, DualShock, or Nintendo Pro controller and remap its inputs to keyboard shortcuts, mouse movement, scrolling, macros, and more.
+A macOS menu bar app that maps a gamepad to the keyboard, mouse and macros. Connect an MFi, Xbox, DualSense, DualShock or Nintendo Pro controller and use it to drive your whole desktop.
 
-Requires macOS 13+.
+JMK-reloaded is a fork of **[JoyMapKit](https://github.com/manaporkun/JoyMapKit) by [Orkun Manap](https://github.com/manaporkun)**, who created the app and nearly everything in it. This fork fixes bugs, which are also offered back upstream, and adds features for daily desktop use. The app is still called JoyMapKit and reads the same settings folder, so existing profiles keep working.
+
+Requires macOS 13 or later.
+
+📖 **Full documentation is in the [wiki](docs/wiki/Home.md)**, which lives in this repository under `docs/wiki/`.
+
+## What's new in this fork
+
+- **Modifier and click fixes.** Simulated keys and clicks no longer pick up leftover modifiers, so a click can't turn into a Control-click.
+- **The cursor stays on screen**, across multiple monitors, and works alongside a real mouse or trackpad.
+- **Auto-reload.** Profile and settings changes apply as soon as you save. A broken file keeps the last working mapping and shows a warning. There's also a **Reload** button.
+- **Game mode.** Mapping pauses while a game is in front, so the controller acts as a normal gamepad there. Steam games are detected automatically.
+- **Layer tap actions and tap-repeat.** A layer button can do one thing when tapped and another when held, and can repeat its tap action.
+- **Repeat delay.** Held buttons can wait before repeating, like keyboard auto-repeat.
+- **Press thresholds.** Choose how far a trigger must be pulled to count as pressed.
+
+Details, and the upstream pull requests for the fixes, are in [What's new in this fork](docs/wiki/Changes-from-JoyMapKit.md).
 
 ## Features
 
-- Map gamepad buttons to keyboard shortcuts with modifier support (command, option, control, shift, fn)
-- Hold modifier buttons together to combine them with other mapped key actions
-- Mouse cursor control via analog sticks with configurable sensitivity
-- Scroll emulation with adjustable speed
-- Analog stick response curves: linear, quadratic, cubic, sCurve, and custom
-- Inner and outer deadzone configuration per stick
-- Stick modes: mouse, scroll, WASD, arrows, or disabled
-- Trigger modes: digital (threshold-based), analog, mouseScroll, or disabled
-- Chord detection -- bind actions to simultaneous button presses
-- Hold behaviors: onPress, onRelease, whileHeld (auto-repeat), and toggle
-- Layers -- hold a button to activate an overlay binding set
-- Macros -- multi-step action sequences with delays
-- Per-app auto-switching profiles based on frontmost application
-- Per-controller-type profile matching (Xbox, DualSense, DualShock, Nintendo Pro)
-- Built-in profile editor with "press to assign" input capture
-- Response curve visualizer
-- Controller test mode and rhythm game for testing inputs
+- Map buttons to keyboard shortcuts, mouse clicks, scrolling, macros, shell commands and profile switches.
+- Hold buttons as Command, Shift, Option, Control or Fn, and combine them with other buttons.
+- Analog sticks as mouse, scroll, WASD or arrow keys, with deadzones and response curves.
+- Chords, layers, turbo, and hold behaviors (on press, on release, while held, toggle).
+- Per-app profiles that switch automatically with the frontmost app, optionally per controller type.
+- A profile editor with press-to-assign, a response curve visualizer, and a controller test window.
 
-## Installation
+## Install
 
-Download **[JoyMapKit.dmg](https://github.com/manaporkun/JoyMapKit/releases/latest/download/JoyMapKit-0.2.0.dmg)**, open it, and drag JoyMapKit to Applications.
+There are no prebuilt downloads of this fork yet. Build it from source with Xcode, or its command line tools with Swift 5.9 or later:
 
-Or install from the terminal:
-
-```
-curl -sL https://github.com/manaporkun/JoyMapKit/releases/latest/download/JoyMapKit-0.2.0.dmg -o /tmp/JoyMapKit.dmg && hdiutil attach /tmp/JoyMapKit.dmg -quiet && cp -R "/Volumes/JoyMapKit/JoyMapKit.app" /Applications/ && hdiutil detach "/Volumes/JoyMapKit" -quiet && rm /tmp/JoyMapKit.dmg && open /Applications/JoyMapKit.app
+```bash
+git clone https://github.com/RoseAndres/JMK-reloaded.git
+cd JMK-reloaded
+make install-app
 ```
 
-### Build from Source
+Then open JoyMapKit from Applications and allow it in **System Settings → Privacy & Security → Accessibility**.
 
-```
-git clone https://github.com/manaporkun/JoyMapKit.git
-cd JoyMapKit
-swift build -c release
-```
+> **After every rebuild**, remove JoyMapKit from the Accessibility list and add `/Applications/JoyMapKit.app` again. macOS ties the permission to the build's signature.
 
-## Quick Start
+See [Installation](docs/wiki/Installation.md) for details.
 
-1. Open JoyMapKit -- it runs as a menu bar app (gamepad icon).
-2. Grant Accessibility permission when prompted (System Settings > Privacy & Security > Accessibility).
-3. Connect a gamepad.
-4. The default profile maps: A = Return, B = Escape, right stick = mouse, left stick = scroll, triggers = mouse clicks.
+## Quick start
 
-Use the menu bar to switch profiles, open the profile editor, or test your controller.
+1. Open JoyMapKit. It runs in the menu bar (gamepad icon).
+2. Connect a controller.
+3. The starter profile maps A to Return and B to Escape, one stick to the mouse and the other to scrolling, and the triggers to clicks.
 
-## Use Cases
-
-### Coding from the Couch with Claude Code
-
-Lean back with a controller and pair-program with Claude Code in Ghostty. JoyMapKit auto-switches to the terminal profile when Ghostty is focused.
-
-| Controller | Action |
-|---|---|
-| B (Circle) | Space -- activates voice mode, talk instead of type |
-| A (Cross) | Return -- accept suggestions and confirm prompts |
-| D-Pad Up/Down | Arrow keys -- scroll through history and output |
-| D-Pad Left/Right | Ctrl+Shift+Tab / Ctrl+Tab -- switch terminal tabs |
-| Right Stick | Mouse cursor |
-| Left Stick | Scroll |
-| Triggers | Left/right click |
-| Menu (turbo) | Hold + any button for rapid-fire repeats |
-
-### Desktop Navigation Without a Mouse
-
-Use the controller as a secondary input device at your desk. Right stick moves the cursor, left stick scrolls, triggers click, face buttons handle Return/Escape/Space/Tab, and the D-Pad gives you arrow keys. Works everywhere -- the default profile matches all apps.
-
-### Presentations and Demos
-
-Walk around freely on stage. Advance slides with A, go back with B, switch to a live demo app with a shoulder button, and point at things on screen with the right stick. Set up per-app profiles so bindings change automatically between Keynote and your demo.
-
-### Accessibility
-
-Full desktop control from a gamepad for users with limited keyboard or mouse access. Mouse, scroll, clicks, and common keys work out of the box. Add layers for extra bindings, toggle hold behavior for sticky modifiers, and macros for multi-step actions.
-
-### Browsing from Bed
-
-Scroll pages with the left stick, aim and click links with the right stick and trigger, press X to pause videos, B to go back. No keyboard needed.
-
-See [docs/use-case-scenarios.md](docs/use-case-scenarios.md) for detailed walkthroughs and button maps for each scenario.
-
-## Configuration
-
-Profiles are JSON files stored in `~/.config/joymapkit/profiles/`. You can edit them in the built-in profile editor or by hand. Example profiles are included in the `Examples/profiles/` directory.
-
-JoyMapKit reloads automatically when a profile or config file changes on disk, so edits made by hand, by a script, or by copying files in take effect within about half a second. If a changed profile or `config.json` can't be read, for example while you're midway through an edit, the previous mapping stays active and the menu shows which file has the problem. A profile you picked from the menu stays selected across reloads. The **Reload** button still reloads on demand.
-
-### Profile Structure
+Profiles are JSON files in `~/.config/joymapkit/profiles/`. Edit them in the app's profile editor or in a text editor; changes apply when you save. A binding looks like this:
 
 ```json
 {
-  "name": "my-profile",
-  "appBundleIDs": ["com.apple.Safari"],
-  "bindings": [
-    {
-      "input": { "type": "single", "element": "Button A" },
-      "action": { "type": "keyPress", "keyCode": 36, "modifiers": ["command"], "key": "Cmd+Return" }
-    }
-  ],
-  "sticks": {
-    "Right Thumbstick": {
-      "mode": "mouse",
-      "deadzone": 0.10,
-      "sensitivity": 1.5,
-      "responseCurve": { "type": "quadratic" }
-    }
-  },
-  "triggers": {
-    "Right Trigger": {
-      "mode": "digital",
-      "threshold": 0.3,
-      "action": { "type": "mouseClick", "button": "left" }
-    }
-  },
-  "layers": []
+  "input": { "type": "single", "element": "Button A" },
+  "action": { "type": "keyPress", "keyCode": 36, "modifiers": [], "key": "Return" }
 }
 ```
 
-Set `appBundleIDs` to `["*"]` to match all applications. When multiple profiles match, the most specific one wins.
+Start from the [default profile example](docs/wiki/Example-Default-Profile.md).
 
-### Game Mode
+## Documentation
 
-While a game is the frontmost app, JoyMapKit pauses all mapping (buttons, sticks and triggers), so the controller works as a normal gamepad there instead of also sending keys and mouse movement. Mapping resumes when you switch to another app, and the menu shows when it's paused.
+- [Installation](docs/wiki/Installation.md)
+- [Profiles](docs/wiki/Profiles.md): structure, per-app switching, button names, auto-reload
+- [Bindings and actions](docs/wiki/Bindings-and-Actions.md): actions, key codes, hold behaviors, held modifiers, press thresholds, turbo
+- [Layers](docs/wiki/Layers.md): hold layers, tap actions, tap-repeat
+- [Sticks and triggers](docs/wiki/Sticks-and-Triggers.md)
+- [Game mode](docs/wiki/Game-Mode.md)
+- [Global settings](docs/wiki/Global-Settings.md)
+- [Use cases](docs/wiki/Use-Cases.md)
+- [Troubleshooting](docs/wiki/Troubleshooting.md)
 
-An app counts as a game if either of these is true:
+## Credits
 
-- It's installed in a Steam library: anywhere under a `steamapps/common/` folder, including libraries on other drives. Many Mac ports declare nothing else useful, so this is how Steam games are caught.
-- It declares the App Store games category (`public.app-category.games` or a subcategory such as `public.app-category.action-games`) in its `Info.plist`.
+JoyMapKit was created by [Orkun Manap](https://github.com/manaporkun). The original project is at [manaporkun/JoyMapKit](https://github.com/manaporkun/JoyMapKit); the controller handling, mapping engine, profiles, menu bar app and profile editor are their work. Please support the original project too.
 
-For anything else, set it in `~/.config/joymapkit/config.json`:
-
-```json
-{
-  "game_mode": {
-    "enabled": true,
-    "detect_steam_games": true,
-    "game_folders": ["/Users/Shared/Epic Games"],
-    "extra_games": ["com.example.SomeGame"],
-    "not_games": ["com.apple.Chess"]
-  }
-}
-```
-
-- `detect_steam_games`: set to `false` to stop treating apps in Steam libraries as games.
-- `game_folders`: every app inside these folders is a game, for other launchers. `~` is expanded.
-- `extra_games`: always treated as games.
-- `not_games`: never treated as games, even if they declare the category.
-- `enabled`: set to `false` to turn game mode off.
-
-All fields are optional, and other sections of `config.json` can be left out. To find an app's bundle ID, run `osascript -e 'id of app "App Name"'`.
-
-### Action Types
-
-| Type | Fields | Description |
-|------|--------|-------------|
-| `keyPress` | `keyCode`, `modifiers`, `key` | Simulate a keyboard shortcut |
-| `mouseClick` | `button` (`left`, `right`, `middle`) | Simulate a mouse click |
-| `mouseMove` | `dx`, `dy` | Move the cursor by a delta |
-| `scroll` | `dx`, `dy` | Scroll by a delta |
-| `macro` | `steps`, `repeatCount`, `name` | Execute a multi-step macro |
-| `profileSwitch` | `profileName` | Switch to another profile |
-| `layerToggle` | `layerName` | Toggle a layer on/off |
-
-### Stick Modes
-
-`mouse`, `scroll`, `wasd`, `arrows`, `disabled`
-
-### Layer Tap Actions
-
-A layer's activator can also do something when tapped. Add `tapAction` (any action) and, optionally, `tapTermMs` (default 200) to the layer:
-
-```json
-{
-  "name": "square",
-  "activator": { "type": "single", "element": "Button X" },
-  "tapAction": { "type": "keyPress", "keyCode": 51, "modifiers": [], "key": "Backspace" },
-  "tapTermMs": 200,
-  "bindings": [ ... ]
-}
-```
-
-Holding the activator still turns the layer on immediately. The tap action fires on release only if the press was no longer than `tapTermMs` and no other button was pressed in between, so using the layer never also triggers the tap.
-
-To repeat the tap action, add `tapRepeat` (all fields optional):
-
-```json
-"tapRepeat": { "quickTapMs": 200, "delayMs": 250, "intervalMs": 50 }
-```
-
-Tap the activator, then press and hold it again within `quickTapMs`. The tap action fires immediately, starts repeating after `delayMs`, then repeats every `intervalMs` until you let go. During that second press the layer stays off. A press that doesn't follow a tap closely enough is a normal layer hold.
-
-### Held Modifier Buttons
-
-To hold Command, Shift, Option, Control, or Fn, bind a button to that modifier's key code with an empty `modifiers` array. Configure these bindings by editing your profile JSON; modifier keys are not yet listed in the app's key picker.
-
-For example, add these entries to `bindings`:
-
-```json
-[
-  {
-    "input": { "type": "single", "element": "Right Shoulder" },
-    "action": { "type": "keyPress", "keyCode": 55, "modifiers": [], "key": "Command" }
-  },
-  {
-    "input": { "type": "single", "element": "Left Shoulder" },
-    "action": { "type": "keyPress", "keyCode": 56, "modifiers": [], "key": "Shift" }
-  },
-  {
-    "input": { "type": "single", "element": "Direction Pad Left" },
-    "action": { "type": "keyPress", "keyCode": 123, "modifiers": [], "key": "Left Arrow" }
-  }
-]
-```
-
-Holding both shoulders and pressing D-pad Left sends Command+Shift+Left. Held modifiers also combine with a key action's explicit `modifiers`. Two buttons may hold the same modifier; it stays active until both are released. Use the default `onPress` behavior to hold a modifier, or `toggle` to keep it active until the next press.
-
-Supported key codes are Command `55` / right Command `54`, Shift `56` / right Shift `60`, Option `58` / right Option `61`, Control `59` / right Control `62`, and Fn `63`. A modifier-key action with a nonempty `modifiers` array keeps its existing shortcut behavior and does not become a held modifier binding.
-
-Triggers can use the same action in their `triggers` configuration. A configured trigger takes precedence over a single-button binding for that input. Held trigger actions are released on profile changes, service stop, and controller disconnect. Cancelling a macro also releases its current held action.
-
-### Hold Behaviors
-
-`onPress` (default), `onRelease`, `whileHeld` (with `repeatIntervalMs`), `toggle`
-
-`whileHeld` repeats the action every `repeatIntervalMs` while the input is held. Add `repeatDelayMs` to wait before the first repeat, like keyboard auto-repeat, so a short tap fires only once:
-
-```json
-"holdBehavior": { "type": "whileHeld", "repeatIntervalMs": 50, "repeatDelayMs": 300 }
-```
-
-Without `repeatDelayMs`, the first repeat comes one interval after the press.
-
-### Press Thresholds
-
-Button bindings count an input as pressed once its value passes 0.1. Analog buttons such as triggers can use a different point, set per element in the profile:
-
-```json
-"pressThresholds": { "Left Trigger": 0.3, "Right Trigger": 0.3 }
-```
-
-A press fires when the value rises above the threshold and releases when it falls back to it or below. Values are clamped to 0–0.99. This applies to triggers used as bindings, including in layers. Triggers set up under `triggers` keep using their own `threshold`.
+The bug fixes in this fork are submitted upstream: see [What's new in this fork](docs/wiki/Changes-from-JoyMapKit.md#bug-fixes).
 
 ## License
 
-MIT. See [LICENSE](LICENSE) for details.
+MIT, as in the original project. See [LICENSE](LICENSE).
