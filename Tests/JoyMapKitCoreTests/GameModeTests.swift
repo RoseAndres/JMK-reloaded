@@ -57,6 +57,39 @@ final class GameModeTests: XCTestCase {
         XCTAssertFalse(config.isGame(app("com.example.port", category: "public.app-category.games")))
     }
 
+    // MARK: - Install location
+
+    private func app(_ bundleID: String, at path: String, category: String? = nil) -> AppIdentifier {
+        AppIdentifier(bundleID: bundleID, displayName: bundleID, category: category, bundlePath: path)
+    }
+
+    func testSteamGamesAreDetectedByLocation() {
+        let config = GameModeConfig()
+        // A real port with no category and a bare bundle ID.
+        XCTAssertTrue(config.isGame(app("Carrion",
+            at: "/Users/me/Library/Application Support/Steam/steamapps/common/Carrion/Carrion.app")))
+        XCTAssertTrue(config.isGame(app("com.example.game",
+            at: "/Volumes/Games/SteamLibrary/steamapps/common/Some Game/Game.app")), "library on another drive")
+        XCTAssertFalse(config.isGame(app("com.valvesoftware.steam", at: "/Applications/Steam.app")),
+                       "the Steam client itself isn't a game")
+    }
+
+    func testSteamDetectionCanBeTurnedOffAndOverridden() {
+        let path = "/Users/me/Library/Application Support/Steam/steamapps/common/Tool/Tool.app"
+        XCTAssertFalse(GameModeConfig(detectSteamGames: false).isGame(app("com.example.tool", at: path)))
+        XCTAssertFalse(GameModeConfig(notGames: ["com.example.tool"]).isGame(app("com.example.tool", at: path)))
+    }
+
+    func testGameFolders() {
+        let config = GameModeConfig(gameFolders: ["/Users/Shared/Epic Games", "~/Games/"])
+        let home = NSHomeDirectory()
+        XCTAssertTrue(config.isGame(app("a", at: "/Users/Shared/Epic Games/Fortnite/Fortnite.app")))
+        XCTAssertTrue(config.isGame(app("b", at: home + "/Games/GOG/Game.app")), "~ is expanded")
+        XCTAssertFalse(config.isGame(app("c", at: "/Users/Shared/Epic Games Launcher.app")), "prefix of a name isn't inside")
+        XCTAssertFalse(GameModeConfig(gameFolders: ["/"]).isGame(app("d", at: "/Applications/Safari.app")),
+                       "the root folder is ignored")
+    }
+
     // MARK: - Config files
 
     private func decodeConfig(_ json: String) throws -> GlobalConfig {
@@ -79,6 +112,10 @@ final class GameModeTests: XCTestCase {
 
     func testConfigWithOnlyGameModeLoads() throws {
         let config = try decodeConfig(#"{"game_mode": {"extra_games": ["com.example.port"], "not_games": ["com.apple.Chess"]}}"#)
+        XCTAssertTrue(config.gameMode.detectSteamGames, "Steam detection is on unless turned off")
+        let steamOff = try decodeConfig(#"{"game_mode": {"detect_steam_games": false, "game_folders": ["~/Games"]}}"#)
+        XCTAssertFalse(steamOff.gameMode.detectSteamGames)
+        XCTAssertEqual(steamOff.gameMode.gameFolders, ["~/Games"])
         XCTAssertEqual(config.gameMode, GameModeConfig(enabled: true, extraGames: ["com.example.port"], notGames: ["com.apple.Chess"]))
         XCTAssertEqual(config.profiles.defaultProfile, "default", "missing sections use defaults")
         XCTAssertEqual(config.input.pollRateHz, 120)

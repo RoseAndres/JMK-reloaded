@@ -5,7 +5,13 @@ import Foundation
 ///
 /// In `config.json`:
 /// ```json
-/// "game_mode": { "enabled": true, "extra_games": ["com.example.game"], "not_games": ["com.apple.Chess"] }
+/// "game_mode": {
+///   "enabled": true,
+///   "detect_steam_games": true,
+///   "game_folders": ["/Users/Shared/Epic Games"],
+///   "extra_games": ["com.example.game"],
+///   "not_games": ["com.apple.Chess"]
+/// }
 /// ```
 /// Every field is optional.
 public struct GameModeConfig: Codable, Equatable {
@@ -15,15 +21,27 @@ public struct GameModeConfig: Codable, Equatable {
     public var extraGames: [String]
     /// Bundle IDs never treated as games, even if they declare the games category.
     public var notGames: [String]
+    /// Treat apps installed in a Steam library (`…/steamapps/common/…`) as games. Default true.
+    public var detectSteamGames: Bool
+    /// Folders whose apps are all games, for other launchers. `~` is expanded.
+    public var gameFolders: [String]
 
-    public init(enabled: Bool = true, extraGames: [String] = [], notGames: [String] = []) {
+    public init(
+        enabled: Bool = true,
+        extraGames: [String] = [],
+        notGames: [String] = [],
+        detectSteamGames: Bool = true,
+        gameFolders: [String] = []
+    ) {
         self.enabled = enabled
         self.extraGames = extraGames
         self.notGames = notGames
+        self.detectSteamGames = detectSteamGames
+        self.gameFolders = gameFolders
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, extraGames, notGames
+        case enabled, extraGames, notGames, detectSteamGames, gameFolders
     }
 
     public init(from decoder: Decoder) throws {
@@ -31,6 +49,8 @@ public struct GameModeConfig: Codable, Equatable {
         enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         extraGames = try container.decodeIfPresent([String].self, forKey: .extraGames) ?? []
         notGames = try container.decodeIfPresent([String].self, forKey: .notGames) ?? []
+        detectSteamGames = try container.decodeIfPresent(Bool.self, forKey: .detectSteamGames) ?? true
+        gameFolders = try container.decodeIfPresent([String].self, forKey: .gameFolders) ?? []
     }
 
     /// Whether mapping should pause for this app.
@@ -38,6 +58,10 @@ public struct GameModeConfig: Codable, Equatable {
         guard enabled else { return false }
         if notGames.contains(app.bundleID) { return false }
         if extraGames.contains(app.bundleID) { return true }
+        if let path = app.bundlePath {
+            if detectSteamGames, GameDetector.isInSteamLibrary(path) { return true }
+            if gameFolders.contains(where: { GameDetector.path(path, isInside: $0) }) { return true }
+        }
         return GameDetector.isGameCategory(app.category)
     }
 }
@@ -49,6 +73,21 @@ public enum GameDetector {
     public static func isGameCategory(_ category: String?) -> Bool {
         guard let category = category?.lowercased(), category.hasPrefix("public.app-category.") else { return false }
         return category == "public.app-category.games" || category.hasSuffix("-games")
+    }
+
+    /// True for apps installed in a Steam library folder. Steam puts every game under
+    /// `<library>/steamapps/common/`, including libraries on other drives, and many Mac ports
+    /// don't declare a category or a meaningful bundle ID.
+    public static func isInSteamLibrary(_ bundlePath: String) -> Bool {
+        bundlePath.lowercased().contains("/steamapps/common/")
+    }
+
+    /// True if `path` is inside `folder` (after expanding `~`), not merely sharing a prefix.
+    public static func path(_ path: String, isInside folder: String) -> Bool {
+        let base = URL(fileURLWithPath: (folder as NSString).expandingTildeInPath).standardizedFileURL.path
+        guard !base.isEmpty, base != "/" else { return false }
+        let target = URL(fileURLWithPath: path).standardizedFileURL.path
+        return target.hasPrefix(base.hasSuffix("/") ? base : base + "/")
     }
 
     /// The `LSApplicationCategoryType` of the app bundle at `url`, if it declares one.
