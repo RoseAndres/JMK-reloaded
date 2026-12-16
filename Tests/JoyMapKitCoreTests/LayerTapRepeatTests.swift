@@ -71,12 +71,13 @@ final class LayerTapRepeatTests: XCTestCase {
     }
 
     func testHoldingRepeatsAfterTheDelay() {
-        activate(repeat: TapRepeatConfig(delayMs: 30, intervalMs: 20))
+        // The delay is far longer than the first wait, so a slow machine can't overrun it.
+        activate(repeat: TapRepeatConfig(delayMs: 500, intervalMs: 20))
         tap()
         input("Button X", 1)
-        runLoop(ms: 20)
+        runLoop(ms: 50)
         XCTAssertEqual(count(backspace, pressed: true), 2, "no repeats before the delay")
-        runLoop(ms: 150)
+        runLoop(ms: 700)
         XCTAssertGreaterThanOrEqual(count(backspace, pressed: true), 5, "repeats once the delay passes")
         input("Button X", 0)
         let pressesAtRelease = count(backspace, pressed: true)
