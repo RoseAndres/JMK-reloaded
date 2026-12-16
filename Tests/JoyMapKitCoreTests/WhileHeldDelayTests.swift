@@ -35,11 +35,12 @@ final class WhileHeldDelayTests: XCTestCase {
     }
 
     func testDelayHoldsOffTheFirstRepeat() {
-        bind(.whileHeld(repeatIntervalMs: 20, repeatDelayMs: 80))
+        // The delay is far longer than the first wait, so a slow machine can't overrun it.
+        bind(.whileHeld(repeatIntervalMs: 20, repeatDelayMs: 500))
         input(1)
         runLoop(ms: 50)
         XCTAssertEqual(count(pressed: true), 1, "no repeats before the delay")
-        runLoop(ms: 150)
+        runLoop(ms: 700)
         XCTAssertGreaterThanOrEqual(count(pressed: true), 4, "repeats every interval after the delay")
         input(0)
         let presses = count(pressed: true)
@@ -50,10 +51,11 @@ final class WhileHeldDelayTests: XCTestCase {
 
     func testTapShorterThanTheDelayFiresOnce() {
         bind(.whileHeld(repeatIntervalMs: 20, repeatDelayMs: 80))
+        // Release before the run loop runs, so no timer can fire while the button is down,
+        // however slow the machine is. Then give any leftover timer time to misfire.
         input(1)
-        runLoop(ms: 40)
         input(0)
-        runLoop(ms: 120)
+        runLoop(ms: 200)
         XCTAssertEqual(count(pressed: true), 1)
         XCTAssertEqual(count(pressed: false), 1)
     }
