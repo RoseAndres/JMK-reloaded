@@ -69,6 +69,7 @@ public protocol MouseSimulating {
 public final class MouseSimulator: MouseSimulating {
     private let eventSource: CGEventSource?
     private var lastKnownPosition: CGPoint?
+    private var clickCounter = ClickCounter()
 
     public init() {
         eventSource = CGEventSource(stateID: .hidSystemState)
@@ -115,6 +116,13 @@ public final class MouseSimulator: MouseSimulating {
         ) else {
             throw SimulationError.eventCreationFailed
         }
+        // Without a click count every click is a single click, so double-clicks never register.
+        let clickCount = clickCounter.count(
+            button: mouseButton, down: down, at: pos,
+            time: ProcessInfo.processInfo.systemUptime,
+            interval: NSEvent.doubleClickInterval
+        )
+        event.setIntegerValueField(.mouseEventClickState, value: Int64(clickCount))
         event.post(tap: .cghidEventTap)
     }
 
