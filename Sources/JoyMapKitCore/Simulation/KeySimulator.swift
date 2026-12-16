@@ -96,6 +96,7 @@ public final class MouseSimulator: MouseSimulating {
     private let eventSource: CGEventSource?
     private let cursorLocation: () -> CGPoint?
     private let displayBounds: () -> [CGRect]
+    private var clickCounter = ClickCounter()
 
     /// Assigned to every mouse event, even when empty. Events from the shared `hidSystemState`
     /// source otherwise inherit modifiers from earlier posted key events, so a plain click after
@@ -214,6 +215,13 @@ public final class MouseSimulator: MouseSimulating {
             throw SimulationError.eventCreationFailed
         }
         event.flags = modifierFlags
+        // Without a click count every click is a single click, so double-clicks never register.
+        let clickCount = clickCounter.count(
+            button: mouseButton, down: down, at: pos,
+            time: ProcessInfo.processInfo.systemUptime,
+            interval: NSEvent.doubleClickInterval
+        )
+        event.setIntegerValueField(.mouseEventClickState, value: Int64(clickCount))
         return event
     }
 

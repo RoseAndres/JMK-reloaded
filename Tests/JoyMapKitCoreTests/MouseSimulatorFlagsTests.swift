@@ -22,6 +22,18 @@ final class MouseSimulatorFlagsTests: XCTestCase {
         return events
     }
 
+    func testQuickClicksCarryIncreasingClickCounts() throws {
+        let simulator = MouseSimulator()
+        var states: [Int64] = []
+        for _ in 0..<3 {
+            for down in [true, false] {
+                let event = try simulator.makeClickEvent(button: .left, down: down, at: origin)
+                states.append(event.getIntegerValueField(.mouseEventClickState))
+            }
+        }
+        XCTAssertEqual(states, [1, 1, 2, 2, 3, 3])
+    }
+
     func testMouseEventsCarryNoModifiersByDefault() throws {
         for event in try allEvents(MouseSimulator()) {
             XCTAssertEqual(relevantBits(event.flags), [], "event type \(event.type.rawValue)")
